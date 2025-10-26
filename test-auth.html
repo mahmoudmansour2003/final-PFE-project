@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; }
+        input, select { width: 300px; padding: 8px; margin-bottom: 10px; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin: 20px 0; padding: 10px; border: 1px solid #ccc; background: #f9f9f9; }
+        .error { border-color: #dc3545; background: #f8d7da; }
+        .success { border-color: #28a745; background: #d4edda; }
+    </style>
+</head>
+<body>
+    <h1>Authentication Test Page</h1>
+    
+    <div class="form-group">
+        <h2>Test Backend Connection</h2>
+        <button onclick="testConnection()">Test Backend</button>
+        <div id="connectionResult" class="result"></div>
+    </div>
+
+    <div class="form-group">
+        <h2>Register New User</h2>
+        <label>First Name: <input type="text" id="firstName" value="Test"></label>
+        <label>Last Name: <input type="text" id="lastName" value="User"></label>
+        <label>Email: <input type="email" id="email" value="test@example.com"></label>
+        <label>Password: <input type="password" id="password" value="password123"></label>
+        <label>Company: <input type="text" id="companyName" value="Test Company"></label>
+        <label>Role: 
+            <select id="role">
+                <option value="INSTALLER">Installer</option>
+                <option value="DISTRIBUTOR">Distributor</option>
+                <option value="FINANCIAL_CUSTOMER">Financial Customer</option>
+            </select>
+        </label>
+        <button onclick="registerUser()">Register User</button>
+        <div id="registerResult" class="result"></div>
+    </div>
+
+    <div class="form-group">
+        <h2>Login Test</h2>
+        <label>Email: <input type="email" id="loginEmail" value="test@example.com"></label>
+        <label>Password: <input type="password" id="loginPassword" value="password123"></label>
+        <button onclick="loginUser()">Login</button>
+        <div id="loginResult" class="result"></div>
+    </div>
+
+    <div class="form-group">
+        <h2>Email Verification Test</h2>
+        <label>Token: <input type="text" id="verificationToken" placeholder="Paste verification token here"></label>
+        <button onclick="verifyEmail()">Verify Email</button>
+        <div id="verifyResult" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8082/api';
+
+        async function testConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/test`);
+                const data = await response.json();
+                document.getElementById('connectionResult').innerHTML = 
+                    `<strong>Success:</strong> ${JSON.stringify(data, null, 2)}`;
+                document.getElementById('connectionResult').className = 'result success';
+            } catch (error) {
+                document.getElementById('connectionResult').innerHTML = 
+                    `<strong>Error:</strong> ${error.message}`;
+                document.getElementById('connectionResult').className = 'result error';
+            }
+        }
+
+        async function registerUser() {
+            const userData = {
+                firstName: document.getElementById('firstName').value,
+                lastName: document.getElementById('lastName').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                companyName: document.getElementById('companyName').value,
+                role: document.getElementById('role').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('registerResult').innerHTML = 
+                        `<strong>Success:</strong> ${JSON.stringify(data, null, 2)}`;
+                    document.getElementById('registerResult').className = 'result success';
+                    
+                    // If there's a verification link, show it
+                    if (data.verificationLink) {
+                        document.getElementById('registerResult').innerHTML += 
+                            `<br><br><strong>Verification Link:</strong><br><a href="${data.verificationLink}" target="_blank">${data.verificationLink}</a>`;
+                    }
+                } else {
+                    document.getElementById('registerResult').innerHTML = 
+                        `<strong>Error:</strong> ${JSON.stringify(data, null, 2)}`;
+                    document.getElementById('registerResult').className = 'result error';
+                }
+            } catch (error) {
+                document.getElementById('registerResult').innerHTML = 
+                    `<strong>Error:</strong> ${error.message}`;
+                document.getElementById('registerResult').className = 'result error';
+            }
+        }
+
+        async function loginUser() {
+            const credentials = {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPassword').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(credentials)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('loginResult').innerHTML = 
+                        `<strong>Success:</strong> ${JSON.stringify(data, null, 2)}`;
+                    document.getElementById('loginResult').className = 'result success';
+                } else {
+                    document.getElementById('loginResult').innerHTML = 
+                        `<strong>Error:</strong> ${JSON.stringify(data, null, 2)}`;
+                    document.getElementById('loginResult').className = 'result error';
+                }
+            } catch (error) {
+                document.getElementById('loginResult').innerHTML = 
+                    `<strong>Error:</strong> ${error.message}`;
+                document.getElementById('loginResult').className = 'result error';
+            }
+        }
+
+        async function verifyEmail() {
+            const token = document.getElementById('verificationToken').value;
+            
+            if (!token) {
+                document.getElementById('verifyResult').innerHTML = 
+                    `<strong>Error:</strong> Please enter a verification token`;
+                document.getElementById('verifyResult').className = 'result error';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/verify-email?token=${token}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('verifyResult').innerHTML = 
+                        `<strong>Success:</strong> ${JSON.stringify(data, null, 2)}`;
+                    document.getElementById('verifyResult').className = 'result success';
+                } else {
+                    document.getElementById('verifyResult').innerHTML = 
+                        `<strong>Error:</strong> ${JSON.stringify(data, null, 2)}`;
+                    document.getElementById('verifyResult').className = 'result error';
+                }
+            } catch (error) {
+                document.getElementById('verifyResult').innerHTML = 
+                    `<strong>Error:</strong> ${error.message}`;
+                document.getElementById('verifyResult').className = 'result error';
+            }
+        }
+
+        // Test connection on page load
+        window.onload = function() {
+            testConnection();
+        };
+    </script>
+</body>
+</html>
